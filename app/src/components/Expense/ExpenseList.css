@@ -1,0 +1,117 @@
+.expenses-section {
+  margin-top: 28px;
+  padding-top: 22px;
+  border-top: 1px solid #e8e6dd;
+}
+
+.expenses-heading {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.expenses-heading h2 {
+  margin: 0;
+  color: #303a31;
+  font-size: 17px;
+}
+
+.expenses-heading span {
+  color: #737b73;
+  font-size: 12px;
+}
+
+.expense-list {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.expense-row {
+  padding: 14px;
+  border: 1px solid #e8e6dd;
+  border-radius: 12px;
+}
+
+.expense-topline {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.expense-description {
+  color: #202720;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.expense-amount {
+  color: #244a37;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.expense-details {
+  margin-top: 6px;
+  color: #667066;
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.expense-actions {
+  display: flex;
+  gap: 16px;
+  margin-top: 10px;
+}
+
+.delete-button {
+  color: #a52f2f;
+}
+
+
+.expense-filters {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+.expense-filter {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+  color: #667066;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.expense-filter input,
+.expense-filter select {
+  width: 100%;
+  min-width: 0;
+  min-height: 42px;
+  padding: 8px 10px;
+  border: 1px solid #d9ded7;
+  border-radius: 9px;
+  background: #fff;
+  color: #303a31;
+  font: inherit;
+  font-size: 14px;
+}
+
+.expense-filter input:focus,
+.expense-filter select:focus {
+  border-color: #426c50;
+  outline: 3px solid rgb(66 108 80 / 15%);
+}
+
+@media (max-width: 380px) {
+  .expense-filters {
+    grid-template-columns: 1fr;
+  }
+}

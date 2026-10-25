@@ -1,0 +1,124 @@
+.category-section {
+  margin: 28px 0 22px;
+}
+
+.category-section h2 {
+  margin: 0 0 12px;
+  color: #303a31;
+  font-size: 17px;
+}
+
+.category-empty {
+  margin: 0 0 16px;
+  color: #667066;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.category-list {
+  display: grid;
+  gap: 8px;
+  margin: 0 0 16px;
+  padding: 0;
+  list-style: none;
+}
+
+.category-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 11px 12px;
+  border: 1px solid #e8e6dd;
+  border-radius: 10px;
+  color: #303a31;
+  font-size: 14px;
+}
+
+.category-status {
+  color: #426c50;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.category-status.archived {
+  color: #737b73;
+}
+
+.category-notice {
+  margin: 14px 0 0;
+  color: #426c50;
+  font-size: 14px;
+}
+
+.expense-launcher {
+  width: 100%;
+}
+
+.expense-notice {
+  margin: 14px 0 0;
+  color: #426c50;
+  font-size: 14px;
+}
+
+.home-signout {
+  margin-top: 18px;
+}
+
+.household-card {
+  width: min(100%, 720px);
+  margin: 0 auto 10px;
+  padding: clamp(20px, 4vw, 36px);
+}
+
+.screen.household-screen {
+  align-items: start;
+  padding: calc(88px + env(safe-area-inset-top)) 16px 20px;
+}
+
+.household-nav {
+  position: fixed;
+  z-index: 20;
+  top: 0;
+  right: 0;
+  left: 0;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  width: min(100%, 720px);
+  margin: 0 auto;
+  padding: calc(9px + env(safe-area-inset-top)) 12px 9px;
+  border: 1px solid #e8e6dd;
+  border-top: 0;
+  border-radius: 0 0 18px 18px;
+  background: rgb(255 254 250 / 96%);
+  box-shadow: 0 8px 30px rgb(45 54 40 / 10%);
+  backdrop-filter: blur(12px);
+}
+
+.nav-item {
+  min-height: 46px;
+  padding: 8px 5px;
+  border: 0;
+  border-radius: 11px;
+  background: transparent;
+  color: #667066;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.nav-item.active {
+  background: #e9f1e7;
+  color: #214d3b;
+}
+
+.nav-item:focus-visible {
+  outline: 3px solid rgb(66 108 80 / 30%);
+  outline-offset: 2px;
+}
+
+.summary-expenses-link {
+  margin-top: 12px;
+}

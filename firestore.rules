@@ -1,0 +1,314 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function householdPath(householdId) {
+      return /databases/$(database)/documents/households/$(householdId);
+    }
+
+    function memberPath(householdId, uid) {
+      return /databases/$(database)/documents/households/$(householdId)/members/$(uid);
+    }
+
+    function userPath(uid) {
+      return /databases/$(database)/documents/users/$(uid);
+    }
+
+    function categoryPath(householdId, categoryId) {
+      return /databases/$(database)/documents/households/$(householdId)/categories/$(categoryId);
+    }
+
+    function joinCodePath(codeHash) {
+      return /databases/$(database)/documents/joinCodes/$(codeHash);
+    }
+
+    function isActiveMember(householdId, uid) {
+      return signedIn()
+        && exists(memberPath(householdId, uid))
+        && get(memberPath(householdId, uid)).data.active == true;
+    }
+
+    function isMember(householdId) {
+      return isActiveMember(householdId, request.auth.uid);
+    }
+
+    function isAdmin(householdId) {
+      return isMember(householdId)
+        && get(memberPath(householdId, request.auth.uid)).data.role == 'admin';
+    }
+
+    function validJoinCode(householdId, uid, codeHash) {
+      let codePath = joinCodePath(codeHash);
+      return codeHash is string
+        && exists(codePath)
+        && get(codePath).data.householdId == householdId
+        && get(codePath).data.expiresAt > request.time
+        && get(codePath).data.redeemedByUid == null
+        && getAfter(codePath).data.redeemedByUid == uid
+        && getAfter(codePath).data.redeemedAt == request.time;
+    }
+
+    function validEnrollment(householdId, uid) {
+      let member = getAfter(memberPath(householdId, uid));
+      return existsAfter(memberPath(householdId, uid))
+        && getAfter(userPath(uid)).data.householdId == householdId
+        && (
+          (
+            getAfter(householdPath(householdId)).data.adminUid == uid
+            && member.data.role == 'admin'
+            && member.data.active == true
+          )
+          || (
+            member.data.role == 'member'
+            && member.data.active == true
+            && validJoinCode(householdId, uid, member.data.joinCodeHash)
+          )
+        );
+    }
+
+    function validProfile(data) {
+      return data.keys().hasAll(['displayName', 'email', 'householdId', 'createdAt'])
+        && data.keys().hasOnly(['displayName', 'email', 'householdId', 'createdAt'])
+        && data.displayName is string
+        && data.displayName.size() > 0
+        && data.displayName.size() <= 80
+        && data.email == request.auth.token.email
+        && data.householdId is string
+        && data.createdAt == request.time;
+    }
+
+    function validMember(data) {
+      return data.keys().hasAll([
+          'role', 'email', 'displayName', 'active', 'joinedAt', 'joinCodeHash'
+        ])
+        && data.keys().hasOnly([
+          'role', 'email', 'displayName', 'active', 'joinedAt', 'joinCodeHash'
+        ])
+        && data.email == request.auth.token.email
+        && data.displayName is string
+        && data.displayName.size() > 0
+        && data.displayName.size() <= 80
+        && data.active == true
+        && data.joinedAt == request.time;
+    }
+
+    function categoryIsActive(householdId, categoryId) {
+      return exists(categoryPath(householdId, categoryId))
+        && get(categoryPath(householdId, categoryId)).data.isActive == true;
+    }
+
+    function validExpense(data, householdId, previousCategoryId) {
+      return data.keys().hasAll([
+          'description', 'amountPaise', 'expenseDate', 'categoryId',
+          'payerUid', 'createdByUid', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'description', 'amountPaise', 'expenseDate', 'categoryId',
+          'payerUid', 'createdByUid', 'createdAt', 'updatedAt'
+        ])
+        && data.description is string
+        && data.description.size() > 0
+        && data.description.size() <= 200
+        && data.amountPaise is int
+        && data.amountPaise > 0
+        && data.expenseDate is string
+        && data.expenseDate.matches('^\\d{4}-\\d{2}-\\d{2}$')
+        && data.categoryId is string
+        && (
+          data.categoryId == previousCategoryId
+          || categoryIsActive(householdId, data.categoryId)
+        )
+        && data.payerUid is string
+        && exists(memberPath(householdId, data.payerUid))
+        && data.createdByUid is string
+        && data.createdAt is timestamp
+        && data.updatedAt == request.time;
+    }
+
+    match /users/{uid} {
+      allow get: if signedIn() && request.auth.uid == uid;
+      allow list: if false;
+
+      allow create: if signedIn()
+        && request.auth.uid == uid
+        && validProfile(request.resource.data)
+        && validEnrollment(request.resource.data.householdId, uid);
+
+      allow update: if signedIn()
+        && request.auth.uid == uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['displayName', 'email'])
+        && request.resource.data.householdId == resource.data.householdId
+        && request.resource.data.createdAt == resource.data.createdAt
+        && request.resource.data.displayName is string
+        && request.resource.data.displayName.size() > 0
+        && request.resource.data.displayName.size() <= 80
+        && request.resource.data.email == request.auth.token.email;
+
+      allow delete: if signedIn()
+        && request.auth.uid == uid
+        && !isActiveMember(resource.data.householdId, uid);
+    }
+
+    match /households/{householdId} {
+      allow get: if isMember(householdId);
+      allow list: if false;
+
+      allow create: if signedIn()
+        && !exists(userPath(request.auth.uid))
+        && request.resource.data.keys().hasAll(['name', 'adminUid', 'createdAt'])
+        && request.resource.data.keys().hasOnly(['name', 'adminUid', 'createdAt'])
+        && request.resource.data.name is string
+        && request.resource.data.name.size() > 0
+        && request.resource.data.name.size() <= 80
+        && request.resource.data.adminUid == request.auth.uid
+        && request.resource.data.createdAt == request.time
+        && existsAfter(memberPath(householdId, request.auth.uid))
+        && getAfter(memberPath(householdId, request.auth.uid)).data.role == 'admin'
+        && getAfter(userPath(request.auth.uid)).data.householdId == householdId;
+
+      allow update: if isAdmin(householdId)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name'])
+        && request.resource.data.name is string
+        && request.resource.data.name.size() > 0
+        && request.resource.data.name.size() <= 80
+        && request.resource.data.adminUid == resource.data.adminUid
+        && request.resource.data.createdAt == resource.data.createdAt;
+
+      allow delete: if false;
+
+      match /members/{memberUid} {
+        allow get, list: if isMember(householdId);
+
+        allow create: if signedIn()
+          && memberUid == request.auth.uid
+          && validMember(request.resource.data)
+          && request.resource.data.joinCodeHash is string
+          && (
+            (
+              request.resource.data.role == 'admin'
+              && request.resource.data.joinCodeHash == ''
+              && getAfter(householdPath(householdId)).data.adminUid == request.auth.uid
+              && getAfter(userPath(request.auth.uid)).data.householdId == householdId
+            )
+            || (
+              request.resource.data.role == 'member'
+              && request.resource.data.joinCodeHash.size() == 64
+              && getAfter(userPath(request.auth.uid)).data.householdId == householdId
+              && validJoinCode(
+                householdId,
+                request.auth.uid,
+                request.resource.data.joinCodeHash
+              )
+            )
+          );
+
+        allow update: if isAdmin(householdId)
+          && memberUid != get(householdPath(householdId)).data.adminUid
+          && resource.data.active == true
+          && request.resource.data.active == false
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['active']);
+
+        allow delete: if false;
+      }
+
+      match /expenses/{expenseId} {
+        allow get, list: if isMember(householdId);
+
+        allow create: if isMember(householdId)
+          && request.resource.data.createdByUid == request.auth.uid
+          && request.resource.data.createdAt == request.time
+          && validExpense(request.resource.data, householdId, '');
+
+        allow update: if isMember(householdId)
+          && resource.data.createdByUid == request.auth.uid
+          && request.resource.data.createdByUid == resource.data.createdByUid
+          && request.resource.data.createdAt == resource.data.createdAt
+          && validExpense(
+            request.resource.data,
+            householdId,
+            resource.data.categoryId
+          );
+
+        allow delete: if isMember(householdId)
+          && resource.data.createdByUid == request.auth.uid;
+      }
+
+      match /categories/{categoryId} {
+        allow get, list: if isMember(householdId);
+
+        allow create: if isMember(householdId)
+          && request.resource.data.keys().hasAll([
+            'name', 'isActive', 'createdByUid', 'createdAt'
+          ])
+          && request.resource.data.keys().hasOnly([
+            'name', 'isActive', 'createdByUid', 'createdAt'
+          ])
+          && request.resource.data.name is string
+          && request.resource.data.name.size() > 0
+          && request.resource.data.name.size() <= 40
+          && request.resource.data.isActive == true
+          && request.resource.data.createdByUid == request.auth.uid
+          && request.resource.data.createdAt == request.time;
+
+        allow update: if isAdmin(householdId)
+          && request.resource.data.diff(resource.data).affectedKeys()
+            .hasOnly(['name', 'isActive'])
+          && request.resource.data.name is string
+          && request.resource.data.name.size() > 0
+          && request.resource.data.name.size() <= 40
+          && request.resource.data.isActive is bool
+          && request.resource.data.createdByUid == resource.data.createdByUid
+          && request.resource.data.createdAt == resource.data.createdAt;
+
+        allow delete: if false;
+      }
+    }
+
+    match /joinCodes/{codeHash} {
+      allow get: if signedIn()
+        && resource.data.redeemedByUid == null
+        && resource.data.expiresAt > request.time;
+      allow list: if false;
+
+      allow create: if signedIn()
+        && request.resource.data.keys().hasAll([
+          'householdId', 'createdByUid', 'createdAt', 'expiresAt',
+          'redeemedByUid', 'redeemedAt'
+        ])
+        && request.resource.data.keys().hasOnly([
+          'householdId', 'createdByUid', 'createdAt', 'expiresAt',
+          'redeemedByUid', 'redeemedAt'
+        ])
+        && isAdmin(request.resource.data.householdId)
+        && request.resource.data.createdByUid == request.auth.uid
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.expiresAt > request.time
+        && request.resource.data.expiresAt <= request.time + duration.value(24, 'h')
+        && request.resource.data.redeemedByUid == null
+        && request.resource.data.redeemedAt == null;
+
+      allow update: if signedIn()
+        && resource.data.redeemedByUid == null
+        && resource.data.expiresAt > request.time
+        && request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(['redeemedByUid', 'redeemedAt'])
+        && request.resource.data.redeemedByUid == request.auth.uid
+        && request.resource.data.redeemedAt == request.time
+        && existsAfter(memberPath(resource.data.householdId, request.auth.uid))
+        && getAfter(memberPath(resource.data.householdId, request.auth.uid)).data.joinCodeHash == codeHash
+        && getAfter(userPath(request.auth.uid)).data.householdId == resource.data.householdId;
+
+      allow delete: if signedIn()
+        && resource.data.redeemedByUid == null
+        && isAdmin(resource.data.householdId);
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

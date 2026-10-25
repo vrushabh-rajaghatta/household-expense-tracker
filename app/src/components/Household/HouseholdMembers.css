@@ -1,0 +1,89 @@
+.member-section {
+  margin: 28px 0 22px;
+}
+
+.member-section h2 {
+  margin: 0 0 12px;
+  color: #303a31;
+  font-size: 17px;
+}
+
+.member-list {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.member-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px;
+  border: 1px solid #e8e6dd;
+  border-radius: 10px;
+  color: #303a31;
+}
+
+.member-details {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+.member-details strong {
+  overflow-wrap: anywhere;
+  font-size: 14px;
+}
+
+.member-details span {
+  overflow-wrap: anywhere;
+  color: #667066;
+  font-size: 12px;
+}
+
+.member-status {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 9px;
+  color: #667066;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.member-remove-button {
+  min-height: 36px;
+  padding: 6px 10px;
+  border: 1px solid #e4c6c0;
+  border-radius: 8px;
+  background: #fff;
+  color: #9b3d2f;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.member-remove-button:hover:not(:disabled) {
+  background: #fff4f1;
+}
+
+.member-remove-button:disabled {
+  cursor: wait;
+  opacity: 0.6;
+}
+
+@media (max-width: 380px) {
+  .member-item {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .member-status {
+    width: 100%;
+    justify-content: space-between;
+  }
+}

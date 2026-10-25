@@ -1,0 +1,39 @@
+.add-category-form {
+  display: grid;
+  gap: 12px;
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid #e8e6dd;
+}
+
+.add-category-form label {
+  display: grid;
+  gap: 7px;
+  color: #303a31;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.add-category-form input {
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 12px;
+  border: 1px solid #d9ded7;
+  border-radius: 9px;
+  background: #fff;
+  color: #303a31;
+  font: inherit;
+}
+
+.add-category-form input:focus {
+  border-color: #426c50;
+  outline: 3px solid rgb(66 108 80 / 15%);
+}
+
+.add-category-form .secondary-button {
+  width: 100%;
+}
+
+.add-category-form .category-notice {
+  margin: 0;
+}

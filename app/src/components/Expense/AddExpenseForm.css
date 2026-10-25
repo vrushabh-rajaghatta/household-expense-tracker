@@ -1,0 +1,71 @@
+.expense-form-panel {
+  margin-top: 26px;
+  padding-top: 22px;
+  border-top: 1px solid #e8e6dd;
+}
+
+.expense-form-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 18px;
+}
+
+.expense-form-heading .eyebrow {
+  margin: 0 0 6px;
+}
+
+.expense-form-heading h2 {
+  margin: 0;
+  color: #202720;
+  font-size: 21px;
+}
+
+.text-button {
+  padding: 8px 0 8px 8px;
+  border: 0;
+  background: transparent;
+  color: #426c50;
+  cursor: pointer;
+  font: inherit;
+  font-weight: 700;
+}
+
+.expense-form select {
+  width: 100%;
+  min-height: 48px;
+  padding: 0 13px;
+  border: 1px solid #d9ddd6;
+  border-radius: 10px;
+  background: white;
+  color: #202720;
+}
+
+.expense-form select:focus {
+  border-color: #426c50;
+  outline: 3px solid rgb(66 108 80 / 14%);
+}
+
+.amount-input-wrap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 48px;
+  padding-left: 13px;
+  border: 1px solid #d9ddd6;
+  border-radius: 10px;
+  background: white;
+  color: #667066;
+}
+
+.amount-input-wrap:focus-within {
+  border-color: #426c50;
+  outline: 3px solid rgb(66 108 80 / 14%);
+}
+
+.amount-input-wrap input {
+  min-height: 46px;
+  border: 0;
+  outline: 0;
+}
