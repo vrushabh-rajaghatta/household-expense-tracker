@@ -7,8 +7,8 @@ import {
   where,
 } from "firebase/firestore";
 import { db } from "../../firebase";
-import type { ExpenseCategory, ExpenseMember } from "./AddExpenseForm";
 import "./MonthlySummary.css";
+import type { ExpenseCategory, ExpenseMember } from "../Expense/AddExpenseForm";
 
 type MonthlySummaryProps = {
   householdId: string;

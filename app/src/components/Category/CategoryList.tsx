@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from "react";
-import type { ExpenseCategory } from "./AddExpenseForm";
 import "./CategoryList.css";
+import type { ExpenseCategory } from "../Expense/AddExpenseForm";
 
 type CategoryListProps = {
   categories: ExpenseCategory[];

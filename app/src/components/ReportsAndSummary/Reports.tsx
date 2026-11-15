@@ -34,7 +34,16 @@ type TopSpend = {
 
 type TrendBucket = { id: string; label: string; amountPaise: number };
 
-const chartColors = ["#214d3b", "#56836a", "#91ad76", "#d5a54a", "#c8795d", "#7786a4", "#a987b5", "#63a4a0"];
+const chartColors = [
+  "#214d3b",
+  "#56836a",
+  "#91ad76",
+  "#d5a54a",
+  "#c8795d",
+  "#7786a4",
+  "#a987b5",
+  "#63a4a0",
+];
 
 const rangeOptions: { id: RangeOption; label: string }[] = [
   { id: "month", label: "This month" },
@@ -87,11 +96,19 @@ function bucketLabel(key: string): string {
 
 function monthBounds(dateString: string) {
   const [year, month] = dateString.slice(0, 7).split("-").map(Number);
-  const start = `${year}-${String(month).padStart(2, "0")}-01`;
   const previous = new Date(year, month - 2, 1);
   return {
     previousStart: localDateString(previous),
-    previousEnd: localDateString(new Date(year, month - 2, Math.min(new Date(year, month, 0).getDate(), Number(dateString.slice(8, 10))))),
+    previousEnd: localDateString(
+      new Date(
+        year,
+        month - 2,
+        Math.min(
+          new Date(year, month, 0).getDate(),
+          Number(dateString.slice(8, 10)),
+        ),
+      ),
+    ),
   };
 }
 
@@ -110,7 +127,9 @@ export default function Reports({
   const [categoryTotals, setCategoryTotals] = useState<BreakdownRow[]>([]);
   const [topSpends, setTopSpends] = useState<TopSpend[]>([]);
   const [trendBuckets, setTrendBuckets] = useState<TrendBucket[]>([]);
-  const [previousMonthTotal, setPreviousMonthTotal] = useState<number | null>(null);
+  const [previousMonthTotal, setPreviousMonthTotal] = useState<number | null>(
+    null,
+  );
   const [topSpendCount, setTopSpendCount] = useState(5);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -170,7 +189,12 @@ export default function Reports({
         let total = 0;
         let previousTotal = 0;
         const trend = new Map<string, number>();
-        const durationDays = Math.ceil((new Date(`${endDate}T00:00:00`).getTime() - new Date(`${startDate}T00:00:00`).getTime()) / 86400000) + 1;
+        const durationDays =
+          Math.ceil(
+            (new Date(`${endDate}T00:00:00`).getTime() -
+              new Date(`${startDate}T00:00:00`).getTime()) /
+              86400000,
+          ) + 1;
         const dailyBuckets = durationDays <= 14;
 
         const allRows: TopSpend[] = snapshot.docs.map((expenseDoc) => {
@@ -187,7 +211,11 @@ export default function Reports({
         });
 
         for (const expense of allRows) {
-          if (comparisonBounds && expense.expenseDate < startDate && expense.expenseDate <= comparisonBounds.previousEnd) {
+          if (
+            comparisonBounds &&
+            expense.expenseDate < startDate &&
+            expense.expenseDate <= comparisonBounds.previousEnd
+          ) {
             previousTotal += expense.amountPaise;
             continue;
           }
@@ -206,9 +234,22 @@ export default function Reports({
           );
         }
 
-        const expenseRows = allRows.filter((expense) => expense.expenseDate >= startDate && expense.expenseDate <= endDate);
-        setTopSpends([...expenseRows].sort((a, b) => b.amountPaise - a.amountPaise));
-        setTrendBuckets([...trend.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([id, amountPaise]) => ({ id, label: bucketLabel(id), amountPaise })));
+        const expenseRows = allRows.filter(
+          (expense) =>
+            expense.expenseDate >= startDate && expense.expenseDate <= endDate,
+        );
+        setTopSpends(
+          [...expenseRows].sort((a, b) => b.amountPaise - a.amountPaise),
+        );
+        setTrendBuckets(
+          [...trend.entries()]
+            .sort(([a], [b]) => a.localeCompare(b))
+            .map(([id, amountPaise]) => ({
+              id,
+              label: bucketLabel(id),
+              amountPaise,
+            })),
+        );
         setPreviousMonthTotal(comparisonBounds ? previousTotal : null);
 
         setTotalPaise(total);
@@ -250,18 +291,31 @@ export default function Reports({
     range === "today"
       ? `Today · ${formatDate(today)}`
       : `${formatDate(startDate)} – ${formatDate(endDate)}`;
-  const durationDays = Math.ceil((new Date(`${endDate}T00:00:00`).getTime() - new Date(`${startDate}T00:00:00`).getTime()) / 86400000) + 1;
-  const pieTotal = categoryTotals.reduce((sum, row) => sum + row.amountPaise, 0);
+  const durationDays =
+    Math.ceil(
+      (new Date(`${endDate}T00:00:00`).getTime() -
+        new Date(`${startDate}T00:00:00`).getTime()) /
+        86400000,
+    ) + 1;
+  const pieTotal = categoryTotals.reduce(
+    (sum, row) => sum + row.amountPaise,
+    0,
+  );
   let pieCursor = 0;
-  const pieGradient = categoryTotals.map((row, index) => {
-    const from = pieCursor;
-    pieCursor += pieTotal ? (row.amountPaise / pieTotal) * 100 : 0;
-    return `${chartColors[index % chartColors.length]} ${from}% ${pieCursor}%`;
-  }).join(", ");
+  const pieGradient = categoryTotals
+    .map((row, index) => {
+      const from = pieCursor;
+      pieCursor += pieTotal ? (row.amountPaise / pieTotal) * 100 : 0;
+      return `${chartColors[index % chartColors.length]} ${from}% ${pieCursor}%`;
+    })
+    .join(", ");
   const currentMonthRows = trendBuckets;
   const currentMonthTotal = totalPaise;
-  const monthChange = previousMonthTotal === null ? null : currentMonthTotal - previousMonthTotal;
-  const monthChangePercent = previousMonthTotal ? (monthChange! / previousMonthTotal) * 100 : null;
+  const monthChange =
+    previousMonthTotal === null ? null : currentMonthTotal - previousMonthTotal;
+  const monthChangePercent = previousMonthTotal
+    ? (monthChange! / previousMonthTotal) * 100
+    : null;
 
   return (
     <section className="reports-panel">
@@ -334,17 +388,35 @@ export default function Reports({
           </div>
 
           {range === "month" && previousMonthTotal !== null && (
-            <section className="report-comparison" aria-label="Month over month comparison">
+            <section
+              className="report-comparison"
+              aria-label="Month over month comparison"
+            >
               <h3>Compared with the same period last month</h3>
               <div className="report-comparison-values">
-                <span>This month <strong>{formatRupees(currentMonthTotal)}</strong></span>
-                <span>Last month <strong>{formatRupees(previousMonthTotal)}</strong></span>
-                <span className={monthChange !== null && monthChange > 0 ? "report-change increase" : "report-change"}>
-                  {monthChange === 0 ? "No change" : `${monthChange! > 0 ? "+" : "−"}${formatRupees(Math.abs(monthChange!))}`}
-                  {monthChangePercent !== null && ` (${monthChangePercent > 0 ? "+" : ""}${monthChangePercent.toFixed(1)}%)`}
+                <span>
+                  This month <strong>{formatRupees(currentMonthTotal)}</strong>
+                </span>
+                <span>
+                  Last month <strong>{formatRupees(previousMonthTotal)}</strong>
+                </span>
+                <span
+                  className={
+                    monthChange !== null && monthChange > 0
+                      ? "report-change increase"
+                      : "report-change"
+                  }
+                >
+                  {monthChange === 0
+                    ? "No change"
+                    : `${monthChange! > 0 ? "+" : "−"}${formatRupees(Math.abs(monthChange!))}`}
+                  {monthChangePercent !== null &&
+                    ` (${monthChangePercent > 0 ? "+" : ""}${monthChangePercent.toFixed(1)}%)`}
                 </span>
               </div>
-              {previousMonthTotal === 0 && <p>No spending was recorded last month.</p>}
+              {previousMonthTotal === 0 && (
+                <p>No spending was recorded last month.</p>
+              )}
             </section>
           )}
 
@@ -354,23 +426,63 @@ export default function Reports({
             </p>
           ) : (
             <>
-              <section className="report-visualization" aria-label="Spending over time">
+              <section
+                className="report-visualization"
+                aria-label="Spending over time"
+              >
                 <h3>Spending over time</h3>
-                <p className="report-chart-note">{range === "month" || durationDays > 14 ? "Grouped by week" : "Grouped by day"}</p>
+                <p className="report-chart-note">
+                  {range === "month" || durationDays > 14
+                    ? "Grouped by week"
+                    : "Grouped by day"}
+                </p>
                 <div className="report-trend-list">
                   {currentMonthRows.map((bucket) => (
                     <div className="report-trend-row" key={bucket.id}>
-                      <span>{bucket.label}</span><div className="report-trend-track"><span style={{ width: `${Math.max(2, bucket.amountPaise / Math.max(...trendBuckets.map((item) => item.amountPaise)) * 100)}%` }} /></div><strong>{formatRupees(bucket.amountPaise)}</strong>
+                      <span>{bucket.label}</span>
+                      <div className="report-trend-track">
+                        <span
+                          style={{
+                            width: `${Math.max(2, (bucket.amountPaise / Math.max(...trendBuckets.map((item) => item.amountPaise))) * 100)}%`,
+                          }}
+                        />
+                      </div>
+                      <strong>{formatRupees(bucket.amountPaise)}</strong>
                     </div>
                   ))}
                 </div>
               </section>
-              <section className="report-visualization" aria-label="Category share">
+              <section
+                className="report-visualization"
+                aria-label="Category share"
+              >
                 <h3>Category shares</h3>
                 <div className="report-pie-layout">
-                  <div className="report-pie" role="img" aria-label={`Category spending breakdown: ${categoryTotals.map((row) => `${categoryName(row.id)} ${Math.round(row.amountPaise / pieTotal * 100)} percent`).join(", ")}`} style={{ background: `conic-gradient(${pieGradient})` }} />
+                  <div
+                    className="report-pie"
+                    role="img"
+                    aria-label={`Category spending breakdown: ${categoryTotals.map((row) => `${categoryName(row.id)} ${Math.round((row.amountPaise / pieTotal) * 100)} percent`).join(", ")}`}
+                    style={{ background: `conic-gradient(${pieGradient})` }}
+                  />
                   <ul className="report-pie-legend">
-                    {categoryTotals.map((row, index) => <li key={row.id}><span className="report-pie-swatch" style={{ backgroundColor: chartColors[index % chartColors.length] }} /><span>{categoryName(row.id)} <small>{Math.round(row.amountPaise / pieTotal * 100)}%</small></span><strong>{formatRupees(row.amountPaise)}</strong></li>)}
+                    {categoryTotals.map((row, index) => (
+                      <li key={row.id}>
+                        <span
+                          className="report-pie-swatch"
+                          style={{
+                            backgroundColor:
+                              chartColors[index % chartColors.length],
+                          }}
+                        />
+                        <span>
+                          {categoryName(row.id)}{" "}
+                          <small>
+                            {Math.round((row.amountPaise / pieTotal) * 100)}%
+                          </small>
+                        </span>
+                        <strong>{formatRupees(row.amountPaise)}</strong>
+                      </li>
+                    ))}
                   </ul>
                 </div>
               </section>
