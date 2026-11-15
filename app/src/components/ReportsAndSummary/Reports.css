@@ -82,6 +82,153 @@
   font-size: 13px;
 }
 
+.report-visualization,
+.report-comparison {
+  margin-top: 18px;
+  padding: 15px;
+  border: 1px solid #e8e6dd;
+  border-radius: 11px;
+  background: #fff;
+}
+
+.report-visualization h3,
+.report-comparison h3 {
+  margin: 0;
+  color: #303a31;
+  font-size: 15px;
+}
+
+.report-chart-note {
+  margin: 4px 0 12px;
+  color: #667066;
+  font-size: 12px;
+}
+
+.report-trend-list {
+  display: grid;
+  gap: 10px;
+}
+
+.report-trend-row {
+  display: grid;
+  grid-template-columns: 54px minmax(30px, 1fr) auto;
+  align-items: center;
+  gap: 9px;
+  color: #667066;
+  font-size: 12px;
+}
+
+.report-trend-row strong {
+  color: #303a31;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.report-trend-track {
+  height: 9px;
+  overflow: hidden;
+  border-radius: 99px;
+  background: #edf0e9;
+}
+
+.report-trend-track span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: #56836a;
+}
+
+.report-pie-layout {
+  display: grid;
+  justify-items: center;
+  gap: 16px;
+  margin-top: 14px;
+}
+
+.report-pie {
+  width: 176px;
+  aspect-ratio: 1;
+  border: 1px solid rgb(33 77 59 / 12%);
+  border-radius: 50%;
+}
+
+.report-pie-legend {
+  display: grid;
+  width: 100%;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.report-pie-legend li {
+  display: grid;
+  grid-template-columns: 10px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  color: #303a31;
+  font-size: 13px;
+}
+
+.report-pie-legend small {
+  margin-left: 4px;
+  color: #667066;
+}
+
+.report-pie-legend strong {
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.report-pie-swatch {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+}
+
+.report-comparison-values {
+  display: grid;
+  gap: 9px;
+  margin-top: 12px;
+  color: #667066;
+  font-size: 13px;
+}
+
+.report-comparison-values span {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.report-comparison-values strong {
+  color: #303a31;
+}
+
+.report-comparison-values .report-change {
+  padding-top: 8px;
+  border-top: 1px solid #e8e6dd;
+  color: #214d3b;
+  font-weight: 700;
+}
+
+.report-comparison-values .report-change.increase {
+  color: #a54e3d;
+}
+
+.report-comparison > p {
+  margin: 8px 0 0;
+  color: #667066;
+  font-size: 12px;
+}
+
+@media (min-width: 560px) {
+  .report-pie-layout {
+    grid-template-columns: 176px minmax(0, 1fr);
+    justify-items: stretch;
+    align-items: center;
+  }
+}
+
 @media (min-width: 560px) {
   .report-range-options {
     grid-template-columns: repeat(4, minmax(0, 1fr));
