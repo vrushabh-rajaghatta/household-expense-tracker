@@ -1,12 +1,6 @@
-import { useEffect, useState } from "react";
-import {
-  collection,
-  onSnapshot,
-  orderBy,
-  query,
-  where,
-} from "firebase/firestore";
-import { db } from "../../firebase";
+import { useState } from "react";
+import { useExpensesInRange } from "../../hooks/useExpensesInRange";
+import { summarizeExpenses } from "../../services/expenseAnalytics";
 import "./Reports.css";
 import type { ExpenseCategory, ExpenseMember } from "../Expense/AddExpenseForm";
 
@@ -17,20 +11,6 @@ type ReportsProps = {
 };
 
 type RangeOption = "today" | "week" | "month" | "custom";
-
-type BreakdownRow = {
-  id: string;
-  amountPaise: number;
-};
-
-type TopSpend = {
-  id: string;
-  description: string;
-  amountPaise: number;
-  expenseDate: string;
-  categoryId: string;
-  payerUid: string;
-};
 
 type TrendBucket = { id: string; label: string; amountPaise: number };
 
@@ -99,6 +79,7 @@ function monthBounds(dateString: string) {
   const previous = new Date(year, month - 2, 1);
   return {
     previousStart: localDateString(previous),
+    currentEnd: localDateString(new Date(year, month, 1)),
     previousEnd: localDateString(
       new Date(
         year,
@@ -121,18 +102,7 @@ export default function Reports({
   const [range, setRange] = useState<RangeOption>("month");
   const [customStart, setCustomStart] = useState(today);
   const [customEnd, setCustomEnd] = useState(today);
-  const [totalPaise, setTotalPaise] = useState(0);
-  const [expenseCount, setExpenseCount] = useState(0);
-  const [payerTotals, setPayerTotals] = useState<BreakdownRow[]>([]);
-  const [categoryTotals, setCategoryTotals] = useState<BreakdownRow[]>([]);
-  const [topSpends, setTopSpends] = useState<TopSpend[]>([]);
-  const [trendBuckets, setTrendBuckets] = useState<TrendBucket[]>([]);
-  const [previousMonthTotal, setPreviousMonthTotal] = useState<number | null>(
-    null,
-  );
   const [topSpendCount, setTopSpendCount] = useState(5);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
 
   const todayDate = new Date();
   const monday = new Date(
@@ -155,124 +125,62 @@ export default function Reports({
   const validDateRange =
     startDate !== "" && endDate !== "" && startDate <= endDate;
 
-  useEffect(() => {
-    if (!validDateRange) {
-      setTotalPaise(0);
-      setExpenseCount(0);
-      setPayerTotals([]);
-      setCategoryTotals([]);
-      setTopSpends([]);
-      setTrendBuckets([]);
-      setPreviousMonthTotal(null);
-      setError("The start date must be on or before the end date.");
-      setLoading(false);
-      return;
-    }
-
-    setLoading(true);
-    setError("");
-
-    const comparisonBounds = range === "month" ? monthBounds(today) : null;
-    const queryStart = comparisonBounds?.previousStart ?? startDate;
-    const expensesQuery = query(
-      collection(db, "households", householdId, "expenses"),
-      where("expenseDate", ">=", queryStart),
-      where("expenseDate", "<", addOneDay(endDate)),
-      orderBy("expenseDate", "desc"),
-    );
-
-    return onSnapshot(
-      expensesQuery,
-      (snapshot) => {
-        const payers = new Map<string, number>();
-        const categoriesById = new Map<string, number>();
-        let total = 0;
-        let previousTotal = 0;
-        const trend = new Map<string, number>();
-        const durationDays =
-          Math.ceil(
-            (new Date(`${endDate}T00:00:00`).getTime() -
-              new Date(`${startDate}T00:00:00`).getTime()) /
-              86400000,
-          ) + 1;
-        const dailyBuckets = durationDays <= 14;
-
-        const allRows: TopSpend[] = snapshot.docs.map((expenseDoc) => {
-          const expense = expenseDoc.data();
-
-          return {
-            id: expenseDoc.id,
-            description: String(expense.description ?? ""),
-            amountPaise: Number(expense.amountPaise ?? 0),
-            expenseDate: String(expense.expenseDate ?? ""),
-            categoryId: String(expense.categoryId ?? ""),
-            payerUid: String(expense.payerUid ?? ""),
-          };
-        });
-
-        for (const expense of allRows) {
-          if (
-            comparisonBounds &&
-            expense.expenseDate < startDate &&
-            expense.expenseDate <= comparisonBounds.previousEnd
-          ) {
-            previousTotal += expense.amountPaise;
-            continue;
-          }
-          if (comparisonBounds && expense.expenseDate < startDate) continue;
-          if (expense.expenseDate > endDate) continue;
-          const key = bucketKey(expense.expenseDate, dailyBuckets);
-          trend.set(key, (trend.get(key) ?? 0) + expense.amountPaise);
-          total += expense.amountPaise;
-          payers.set(
-            expense.payerUid,
-            (payers.get(expense.payerUid) ?? 0) + expense.amountPaise,
-          );
-          categoriesById.set(
-            expense.categoryId,
-            (categoriesById.get(expense.categoryId) ?? 0) + expense.amountPaise,
-          );
-        }
-
-        const expenseRows = allRows.filter(
-          (expense) =>
-            expense.expenseDate >= startDate && expense.expenseDate <= endDate,
-        );
-        setTopSpends(
-          [...expenseRows].sort((a, b) => b.amountPaise - a.amountPaise),
-        );
-        setTrendBuckets(
-          [...trend.entries()]
-            .sort(([a], [b]) => a.localeCompare(b))
-            .map(([id, amountPaise]) => ({
-              id,
-              label: bucketLabel(id),
-              amountPaise,
-            })),
-        );
-        setPreviousMonthTotal(comparisonBounds ? previousTotal : null);
-
-        setTotalPaise(total);
-        setExpenseCount(expenseRows.length);
-        setPayerTotals(
-          Array.from(payers, ([id, amountPaise]) => ({ id, amountPaise })).sort(
-            (a, b) => b.amountPaise - a.amountPaise,
-          ),
-        );
-        setCategoryTotals(
-          Array.from(categoriesById, ([id, amountPaise]) => ({
-            id,
-            amountPaise,
-          })).sort((a, b) => b.amountPaise - a.amountPaise),
-        );
-        setLoading(false);
-      },
-      (snapshotError) => {
-        setError(snapshotError.message);
-        setLoading(false);
-      },
-    );
-  }, [householdId, startDate, endDate, validDateRange]);
+  const comparisonBounds = range === "month" ? monthBounds(today) : null;
+  const currentQueryEnd =
+    range === "month" && comparisonBounds
+      ? comparisonBounds.currentEnd
+      : addOneDay(endDate);
+  const currentQuery = useExpensesInRange(
+    householdId,
+    startDate,
+    currentQueryEnd,
+    validDateRange,
+  );
+  const previousQuery = useExpensesInRange(
+    householdId,
+    comparisonBounds?.previousStart ?? "",
+    comparisonBounds ? addOneDay(comparisonBounds.previousEnd) : "",
+    validDateRange && comparisonBounds !== null,
+  );
+  const currentExpenses = currentQuery.expenses.filter(
+    (expense) => expense.expenseDate >= startDate && expense.expenseDate <= endDate,
+  );
+  const previousExpenses = comparisonBounds
+    ? previousQuery.expenses.filter(
+        (expense) =>
+          expense.expenseDate <= comparisonBounds.previousEnd,
+      )
+    : [];
+  const { totalPaise, expenseCount, payerTotals, categoryTotals } =
+    summarizeExpenses(currentExpenses);
+  const previousMonthTotal = comparisonBounds
+    ? summarizeExpenses(previousExpenses).totalPaise
+    : null;
+  const loading =
+    currentQuery.loading ||
+    (comparisonBounds !== null && previousQuery.loading);
+  const error = currentQuery.error || previousQuery.error;
+  const topSpends = [...currentExpenses].sort(
+    (first, second) => second.amountPaise - first.amountPaise,
+  );
+  const durationDays =
+    Math.ceil(
+      (new Date(`${endDate}T00:00:00`).getTime() -
+        new Date(`${startDate}T00:00:00`).getTime()) /
+        86400000,
+    ) + 1;
+  const dailyBuckets = durationDays <= 14;
+  const trend = new Map<string, number>();
+  for (const expense of currentExpenses) {
+    const key = bucketKey(expense.expenseDate, dailyBuckets);
+    trend.set(key, (trend.get(key) ?? 0) + expense.amountPaise);
+  }
+  const trendBuckets: TrendBucket[] = [...trend.entries()]
+    .sort(([first], [second]) => first.localeCompare(second))
+    .map(([id, amountPaise]) => ({ id, label: bucketLabel(id), amountPaise }));
+  const reportError = validDateRange
+    ? error
+    : "The start date must be on or before the end date.";
 
   function memberName(uid: string): string {
     return (
@@ -291,12 +199,6 @@ export default function Reports({
     range === "today"
       ? `Today · ${formatDate(today)}`
       : `${formatDate(startDate)} – ${formatDate(endDate)}`;
-  const durationDays =
-    Math.ceil(
-      (new Date(`${endDate}T00:00:00`).getTime() -
-        new Date(`${startDate}T00:00:00`).getTime()) /
-        86400000,
-    ) + 1;
   const pieTotal = categoryTotals.reduce(
     (sum, row) => sum + row.amountPaise,
     0,
@@ -369,9 +271,9 @@ export default function Reports({
 
       <p className="report-period-label">{periodLabel}</p>
 
-      {error && (
+      {reportError && (
         <p className="error" role="alert">
-          {error}
+          {reportError}
         </p>
       )}
 

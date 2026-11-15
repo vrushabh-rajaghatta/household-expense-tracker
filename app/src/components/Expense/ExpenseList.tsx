@@ -1,12 +1,5 @@
-import { useEffect, useState } from "react";
-import {
-  collection,
-  onSnapshot,
-  orderBy,
-  query,
-  where,
-} from "firebase/firestore";
-import { db } from "../../firebase";
+import { useState } from "react";
+import { useExpensesInRange } from "../../hooks/useExpensesInRange";
 import type { ExpenseRecord } from "../../services/expenses";
 import type { ExpenseCategory, ExpenseMember } from "./AddExpenseForm";
 import "./ExpenseList.css";
@@ -48,54 +41,20 @@ export default function ExpenseList({
   const [month, setMonth] = useState(currentMonth);
   const [categoryFilter, setCategoryFilter] = useState("all");
   const [payerFilter, setPayerFilter] = useState("all");
-  const [expenses, setExpenses] = useState<ExpenseRecord[]>([]);
-  const [loading, setLoading] = useState(true);
   const [deletingId, setDeletingId] = useState("");
   const [error, setError] = useState("");
-
-  useEffect(() => {
-    const [year, monthNumber] = month.split("-").map(Number);
-    const startDate = `${month}-01`;
-    const nextMonth = new Date(year, monthNumber, 1);
-    const endDate = `${nextMonth.getFullYear()}-${String(
-      nextMonth.getMonth() + 1,
-    ).padStart(2, "0")}-01`;
-
-    setLoading(true);
-    setError("");
-
-    const expensesQuery = query(
-      collection(db, "households", householdId, "expenses"),
-      where("expenseDate", ">=", startDate),
-      where("expenseDate", "<", endDate),
-      orderBy("expenseDate", "desc"),
-    );
-
-    return onSnapshot(
-      expensesQuery,
-      (snapshot) => {
-        setExpenses(
-          snapshot.docs.map((expenseDoc) => {
-            const data = expenseDoc.data();
-            return {
-              id: expenseDoc.id,
-              description: String(data.description ?? ""),
-              amountPaise: Number(data.amountPaise ?? 0),
-              expenseDate: String(data.expenseDate ?? ""),
-              categoryId: String(data.categoryId ?? ""),
-              payerUid: String(data.payerUid ?? ""),
-              createdByUid: String(data.createdByUid ?? ""),
-            };
-          }),
-        );
-        setLoading(false);
-      },
-      (listenError) => {
-        setError(listenError.message);
-        setLoading(false);
-      },
-    );
-  }, [householdId, month]);
+  const [year, monthNumber] = month.split("-").map(Number);
+  const startDate = `${month}-01`;
+  const nextMonth = new Date(year, monthNumber, 1);
+  const endDate = `${nextMonth.getFullYear()}-${String(
+    nextMonth.getMonth() + 1,
+  ).padStart(2, "0")}-01`;
+  const {
+    expenses,
+    loading,
+    error: queryError,
+  } = useExpensesInRange(householdId, startDate, endDate);
+  const displayError = error || queryError;
 
   const visibleExpenses = expenses.filter(
     (expense) =>
@@ -238,9 +197,9 @@ export default function ExpenseList({
         </ul>
       )}
 
-      {error && (
+      {displayError && (
         <p className="error" role="alert">
-          {error}
+          {displayError}
         </p>
       )}
     </section>

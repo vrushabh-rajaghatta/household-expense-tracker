@@ -1,12 +1,6 @@
-import { useEffect, useState } from "react";
-import {
-  collection,
-  onSnapshot,
-  orderBy,
-  query,
-  where,
-} from "firebase/firestore";
-import { db } from "../../firebase";
+import { useState } from "react";
+import { useExpensesInRange } from "../../hooks/useExpensesInRange";
+import { summarizeExpenses } from "../../services/expenseAnalytics";
 import "./MonthlySummary.css";
 import type { ExpenseCategory, ExpenseMember } from "../Expense/AddExpenseForm";
 
@@ -14,11 +8,6 @@ type MonthlySummaryProps = {
   householdId: string;
   categories: ExpenseCategory[];
   members: ExpenseMember[];
-};
-
-type BreakdownRow = {
-  id: string;
-  amountPaise: number;
 };
 
 function currentMonth(): string {
@@ -39,73 +28,19 @@ export default function MonthlySummary({
   members,
 }: MonthlySummaryProps) {
   const [month, setMonth] = useState(currentMonth);
-  const [totalPaise, setTotalPaise] = useState(0);
-  const [expenseCount, setExpenseCount] = useState(0);
-  const [payerTotals, setPayerTotals] = useState<BreakdownRow[]>([]);
-  const [categoryTotals, setCategoryTotals] = useState<BreakdownRow[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
-
-  useEffect(() => {
-    const [year, monthNumber] = month.split("-").map(Number);
-    const startDate = `${month}-01`;
-    const nextMonth = new Date(year, monthNumber, 1);
-    const endDate = `${nextMonth.getFullYear()}-${String(
-      nextMonth.getMonth() + 1,
-    ).padStart(2, "0")}-01`;
-
-    const expensesQuery = query(
-      collection(db, "households", householdId, "expenses"),
-      where("expenseDate", ">=", startDate),
-      where("expenseDate", "<", endDate),
-      orderBy("expenseDate", "desc"),
-    );
-
-    setLoading(true);
-    setError("");
-
-    return onSnapshot(
-      expensesQuery,
-      (snapshot) => {
-        const payers = new Map<string, number>();
-        const categoriesById = new Map<string, number>();
-        let total = 0;
-
-        for (const expenseDoc of snapshot.docs) {
-          const expense = expenseDoc.data();
-          const amountPaise = Number(expense.amountPaise);
-          const payerUid = String(expense.payerUid);
-          const categoryId = String(expense.categoryId);
-
-          total += amountPaise;
-          payers.set(payerUid, (payers.get(payerUid) ?? 0) + amountPaise);
-          categoriesById.set(
-            categoryId,
-            (categoriesById.get(categoryId) ?? 0) + amountPaise,
-          );
-        }
-
-        setTotalPaise(total);
-        setExpenseCount(snapshot.size);
-        setPayerTotals(
-          Array.from(payers, ([id, amountPaise]) => ({ id, amountPaise })).sort(
-            (a, b) => b.amountPaise - a.amountPaise,
-          ),
-        );
-        setCategoryTotals(
-          Array.from(categoriesById, ([id, amountPaise]) => ({
-            id,
-            amountPaise,
-          })).sort((a, b) => b.amountPaise - a.amountPaise),
-        );
-        setLoading(false);
-      },
-      (snapshotError) => {
-        setError(snapshotError.message);
-        setLoading(false);
-      },
-    );
-  }, [householdId, month]);
+  const [year, monthNumber] = month.split("-").map(Number);
+  const startDate = `${month}-01`;
+  const nextMonth = new Date(year, monthNumber, 1);
+  const endDate = `${nextMonth.getFullYear()}-${String(
+    nextMonth.getMonth() + 1,
+  ).padStart(2, "0")}-01`;
+  const { expenses, loading, error } = useExpensesInRange(
+    householdId,
+    startDate,
+    endDate,
+  );
+  const { totalPaise, expenseCount, payerTotals, categoryTotals } =
+    summarizeExpenses(expenses);
 
   function memberName(uid: string): string {
     return (
