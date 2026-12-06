@@ -47,6 +47,14 @@
   outline-offset: 2px;
 }
 
+.report-month-filter {
+  min-width: 0;
+}
+
+.report-month-filter input {
+  width: 100%;
+}
+
 .report-custom-dates {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

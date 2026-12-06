@@ -26,7 +26,6 @@ const chartColors = [
 ];
 
 const rangeOptions: { id: RangeOption; label: string }[] = [
-  { id: "month", label: "This month" },
   { id: "week", label: "This week" },
   { id: "today", label: "Today" },
   { id: "custom", label: "Custom dates" },
@@ -50,6 +49,14 @@ function formatDate(dateString: string): string {
   return new Date(year, month - 1, day).toLocaleDateString("en-IN", {
     day: "numeric",
     month: "short",
+    year: "numeric",
+  });
+}
+
+function formatMonth(dateString: string): string {
+  const [year, month] = dateString.slice(0, 7).split("-").map(Number);
+  return new Date(year, month - 1).toLocaleDateString("en-IN", {
+    month: "long",
     year: "numeric",
   });
 }
@@ -100,6 +107,7 @@ export default function Reports({
 }: ReportsProps) {
   const today = localDateString(new Date());
   const [range, setRange] = useState<RangeOption>("month");
+  const [month, setMonth] = useState(today.slice(0, 7));
   const [customStart, setCustomStart] = useState(today);
   const [customEnd, setCustomEnd] = useState(today);
   const [topSpendCount, setTopSpendCount] = useState(5);
@@ -112,20 +120,28 @@ export default function Reports({
   );
   monday.setDate(monday.getDate() - ((monday.getDay() + 6) % 7));
 
+  const [selectedYear, selectedMonth] = month.split("-").map(Number);
+  const monthEnd = localDateString(new Date(selectedYear, selectedMonth, 0));
+  const selectedMonthEnd = month === today.slice(0, 7) ? today : monthEnd;
   const startDate =
-    range === "today"
-      ? today
-      : range === "week"
-        ? localDateString(monday)
-        : range === "month"
-          ? `${today.slice(0, 7)}-01`
+    range === "month"
+      ? `${month}-01`
+      : range === "today"
+        ? today
+        : range === "week"
+          ? localDateString(monday)
           : customStart;
 
-  const endDate = range === "custom" ? customEnd : today;
+  const endDate =
+    range === "month"
+      ? selectedMonthEnd
+      : range === "custom"
+        ? customEnd
+        : today;
   const validDateRange =
     startDate !== "" && endDate !== "" && startDate <= endDate;
 
-  const comparisonBounds = range === "month" ? monthBounds(today) : null;
+  const comparisonBounds = range === "month" ? monthBounds(endDate) : null;
   const currentQueryEnd =
     range === "month" && comparisonBounds
       ? comparisonBounds.currentEnd
@@ -143,12 +159,12 @@ export default function Reports({
     validDateRange && comparisonBounds !== null,
   );
   const currentExpenses = currentQuery.expenses.filter(
-    (expense) => expense.expenseDate >= startDate && expense.expenseDate <= endDate,
+    (expense) =>
+      expense.expenseDate >= startDate && expense.expenseDate <= endDate,
   );
   const previousExpenses = comparisonBounds
     ? previousQuery.expenses.filter(
-        (expense) =>
-          expense.expenseDate <= comparisonBounds.previousEnd,
+        (expense) => expense.expenseDate <= comparisonBounds.previousEnd,
       )
     : [];
   const { totalPaise, expenseCount, payerTotals, categoryTotals } =
@@ -229,6 +245,26 @@ export default function Reports({
       </div>
 
       <div className="report-range-options" aria-label="Choose report period">
+        <label className="report-month-filter">
+          <input
+            className={
+              range === "month"
+                ? "report-range-option selected"
+                : "report-range-option"
+            }
+            type="month"
+            value={month}
+            aria-label="Month"
+            onFocus={() => setRange("month")}
+            onChange={(event) => {
+              if (event.target.value) {
+                setMonth(event.target.value);
+                setRange("month");
+              }
+            }}
+            required
+          />
+        </label>
         {rangeOptions.map((option) => (
           <button
             className={
@@ -294,13 +330,17 @@ export default function Reports({
               className="report-comparison"
               aria-label="Month over month comparison"
             >
-              <h3>Compared with the same period last month</h3>
+              <h3>Compared with the same period in the previous month</h3>
               <div className="report-comparison-values">
                 <span>
-                  This month <strong>{formatRupees(currentMonthTotal)}</strong>
+                  {formatMonth(startDate)}{" "}
+                  <strong>{formatRupees(currentMonthTotal)}</strong>
                 </span>
                 <span>
-                  Last month <strong>{formatRupees(previousMonthTotal)}</strong>
+                  {comparisonBounds
+                    ? formatMonth(comparisonBounds.previousStart)
+                    : "Previous month"}{" "}
+                  <strong>{formatRupees(previousMonthTotal)}</strong>
                 </span>
                 <span
                   className={
@@ -317,7 +357,7 @@ export default function Reports({
                 </span>
               </div>
               {previousMonthTotal === 0 && (
-                <p>No spending was recorded last month.</p>
+                <p>No spending was recorded in the previous month.</p>
               )}
             </section>
           )}
@@ -415,7 +455,7 @@ export default function Reports({
               </div>
               <section className="report-top-spends">
                 <div className="report-top-spends-heading">
-                  <h3>Top spends</h3>
+                  <h3>Top spends (of total: {expenseCount})</h3>
                   <label className="report-top-spend-count">
                     Show
                     <select
@@ -427,6 +467,9 @@ export default function Reports({
                       <option value={5}>5</option>
                       <option value={10}>10</option>
                       <option value={20}>20</option>
+                      {expenseCount > 20 && (
+                        <option value={expenseCount}>All</option>
+                      )}
                     </select>
                   </label>
                 </div>
